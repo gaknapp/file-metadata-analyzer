@@ -1,7 +1,7 @@
 from PyQt6.QtWidgets import QFileDialog, QMainWindow, QTableWidgetItem
 
 from gui import Ui_MainWindow
-from metadata import generate_hash, get_metadata
+from metadata import compare_hash, generate_hash, get_metadata
 
 class Logic(QMainWindow, Ui_MainWindow):
 
@@ -9,12 +9,15 @@ class Logic(QMainWindow, Ui_MainWindow):
         super().__init__()
         self.setupUi(self)
 
-        self.metadataL: dict = {}
+        self.metadata: dict = {}
         self.calculated_hash: str = ""
 
         self.button_browse.clicked.connect(self.browse_file)
         self.button_analyze.clicked.connect(self.analyze_file)
+        self.button_verify.clicked.connect(self.verify_integrity)
+
         self.input_path.textChanged.connect(self.reset_analysis)
+        self.input_hash.textChanged.connect(self.reset_verification)
 
     def browse_file(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(
@@ -91,7 +94,38 @@ class Logic(QMainWindow, Ui_MainWindow):
         self.label_status.setText("Status: No analysis available.")
 
     def verify_integrity(self) -> None:
-        pass
+        if not self.calculated_hash:
+            self.label_status.setText("Status: Analyze a file first.")
+            return
+
+        expected_hash = self.input_hash.text().strip().lower()
+
+        try:
+            hashes_match = compare_hash(self.calculated_hash, expected_hash)
+
+        except ValueError:
+            self.label_status.setText("Status: Enter a valid 64-character SHA-256 hash.")
+            return
+
+        if hashes_match:
+            result = "Match"
+        else:
+            result = "Mismatch"
+
+        self.metadata["Expected SHA-256 Hash"] = expected_hash
+        self.metadata["Integrity Status"] = result
+
+        self.label_integrity.setText(f"Integrity Status: {result}")
+        self.label_status.setText("Status: Integrity comparison completed.")
+
+    def reset_verification(self) -> None:
+        self.label_integrity.setText("Integrity Status: Not Verified")
+
+        if self.metadata:
+            self.metadata.pop("Expected SHA-256 Hash", None)
+            self.metadata["Integrity Status"] = "Not Verified"
+
+            self.label_status.setText("Status: Expected hash changed. Verify again.")
 
     def clear_results(self) -> None:
         pass
