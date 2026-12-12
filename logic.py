@@ -19,6 +19,7 @@ class Logic(QMainWindow, Ui_MainWindow):
         self.button_analyze.clicked.connect(self.analyze_file)
         self.button_verify.clicked.connect(self.verify_integrity)
         self.button_export.clicked.connect(self.export_report)
+        self.button_clear.clicked.connect(self.clear_results)
 
         self.input_path.textChanged.connect(self.reset_analysis)
         self.input_hash.textChanged.connect(self.reset_verification)
@@ -132,7 +133,13 @@ class Logic(QMainWindow, Ui_MainWindow):
             self.label_status.setText("Status: Expected hash changed. Verify again.")
 
     def clear_results(self) -> None:
-        pass
+        self.input_path.clear()
+        self.input_hash.clear()
+
+        self.reset_analysis()
+
+        self.label_status.setText("Status: No file selected.")
+        self.input_path.setFocus()
 
     def export_report(self) -> None:
         if not self.metadata:
