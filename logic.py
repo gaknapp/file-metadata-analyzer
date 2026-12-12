@@ -44,13 +44,32 @@ class Logic(QMainWindow, Ui_MainWindow):
 
         file_path = self.input_path.text().strip()
 
+        if file_path.startswith('"') and file_path.endswith('"'):
+            file_path = file_path[1:-1]
+
         if not file_path:
             self.label_status.setText("Status: Enter or select a file path.")
             return
 
         try:
+            if not os.path.isfile(file_path):
+                raise ValueError("Invalid file path.")
+
+            initial_stats = os.stat(file_path)
+
             metadata = get_metadata(file_path)
             calculated_hash = generate_hash(file_path)
+
+            final_stats = os.stat(file_path)
+
+            if (
+                initial_stats.st_size != final_stats.st_size
+                or initial_stats.st_mtime_ns != final_stats.st_mtime_ns
+                or initial_stats.st_ino != final_stats.st_ino
+                or initial_stats.st_dev != final_stats.st_dev
+            ):
+                self.label_status.setText("Status: File changed during analysis. Please try again.")
+                return
 
             self.metadata = metadata
             self.calculated_hash = calculated_hash
