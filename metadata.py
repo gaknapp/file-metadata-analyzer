@@ -49,5 +49,26 @@ def generate_hash(file_path: str) -> str:
 
     return sha256.hexdigest()
 
+def validate_hash(hash_value: str) -> bool:
+    hash_value = hash_value.strip().lower()
+
+    if len(hash_value) != 64:
+        return False
+
+    for character in hash_value:
+        if character not in "0123456789abcdef":
+            return False
+
+    return True
+
 def compare_hash(current_hash: str, expected_hash: str) -> bool:
-    pass
+    current_hash = current_hash.strip().lower()
+    expected_hash = expected_hash.strip().lower()
+
+    if not validate_hash(current_hash):
+        raise ValueError("Invalid calculated SHA-256 hash.")
+
+    if not validate_hash(expected_hash):
+        raise ValueError("Invalid expected SHA-256 hash.")
+
+    return current_hash == expected_hash
