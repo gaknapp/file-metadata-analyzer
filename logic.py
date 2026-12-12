@@ -1,6 +1,7 @@
-from PyQt6.QtWidgets import QFileDialog, QMainWindow
+from PyQt6.QtWidgets import QFileDialog, QMainWindow, QTableWidgetItem
 
 from gui import Ui_MainWindow
+from metadata import generate_hash, get_metadata
 
 class Logic(QMainWindow, Ui_MainWindow):
 
@@ -8,7 +9,12 @@ class Logic(QMainWindow, Ui_MainWindow):
         super().__init__()
         self.setupUi(self)
 
+        self.metadataL: dict = {}
+        self.calculated_hash: str = ""
+
         self.button_browse.clicked.connect(self.browse_file)
+        self.button_analyze.clicked.connect(self.analyze_file)
+        self.input_path.textChanged.connect(self.reset_analysis)
 
     def browse_file(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(
@@ -26,7 +32,63 @@ class Logic(QMainWindow, Ui_MainWindow):
         self.label_status.setText("Status: File selected.")
 
     def analyze_file(self) -> None:
-        pass
+        self.reset_analysis()
+
+        file_path = self.input_path.text().strip()
+
+        if not file_path:
+            self.label_status.setText("Status: Enter or select a file path.")
+            return
+
+        try:
+            metadata = get_metadata(file_path)
+            calculated_hash = generate_hash(file_path)
+
+            self.metadata = metadata
+            self.calculated_hash = calculated_hash
+
+            self.metadata["SHA-256 Hash"] = self.calculated_hash
+            self.metadata["Integrity Status"] = "Not Verified"
+
+            self.update_metadata_table()
+            self.output_hash.setText(self.calculated_hash)
+
+            self.label_status.setText("Status: File analyzed successfully.")
+
+        except ValueError:
+            self.label_status.setText("Status: Invalid file path.")
+
+        except PermissionError:
+            self.label_status.setText("Status: Permission denied.")
+
+        except OSError:
+            self.label_status.setText("Status: Unable to access file.")
+
+        except OverflowError:
+            self.label_status.setText("Status: Unable to process file timestamp.")
+
+    def update_metadata_table(self) -> None:
+        self.table_metadata.setRowCount(0)
+
+        for property_name, value in self.metadata.items():
+            if property_name in ("SHA-256 Hash", "Integrity Status"):
+                continue
+
+            row = self.table_metadata.rowCount()
+
+            self.table_metadata.insertRow(row)
+            self.table_metadata.setItem(row, 0, QTableWidgetItem(property_name))
+            self.table_metadata.setItem(row, 1, QTableWidgetItem(str(value)))
+
+    def reset_analysis(self) -> None:
+        self.metadata.clear()
+        self.calculated_hash = ""
+
+        self.table_metadata.setRowCount(0)
+        self.output_hash.clear()
+
+        self.label_integrity.setText("Integrity Status: Not Verified")
+        self.label_status.setText("Status: No analysis available.")
 
     def verify_integrity(self) -> None:
         pass
