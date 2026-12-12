@@ -35,7 +35,19 @@ def get_metadata(file_path: str) -> dict:
     return metadata
 
 def generate_hash(file_path: str) -> str:
-    pass
+    if not os.path.isfile(file_path):
+        raise ValueError("Invalid file path.")
+
+    sha256 = hashlib.sha256()
+
+    with open(file_path, "rb") as file:
+        chunk = file.read(4096)
+
+        while chunk:
+            sha256.update(chunk)
+            chunk = file.read(4096)
+
+    return sha256.hexdigest()
 
 def compare_hash(current_hash: str, expected_hash: str) -> bool:
     pass
