@@ -1,7 +1,10 @@
+import os
+
 from PyQt6.QtWidgets import QFileDialog, QMainWindow, QTableWidgetItem
 
 from gui import Ui_MainWindow
 from metadata import compare_hash, generate_hash, get_metadata
+from storage import export_csv
 
 class Logic(QMainWindow, Ui_MainWindow):
 
@@ -15,6 +18,7 @@ class Logic(QMainWindow, Ui_MainWindow):
         self.button_browse.clicked.connect(self.browse_file)
         self.button_analyze.clicked.connect(self.analyze_file)
         self.button_verify.clicked.connect(self.verify_integrity)
+        self.button_export.clicked.connect(self.export_report)
 
         self.input_path.textChanged.connect(self.reset_analysis)
         self.input_hash.textChanged.connect(self.reset_verification)
@@ -131,4 +135,38 @@ class Logic(QMainWindow, Ui_MainWindow):
         pass
 
     def export_report(self) -> None:
-        pass
+        if not self.metadata:
+            self.label_status.setText("Status: Analyze a file first.")
+            return
+
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export CSV Report",
+            "metadata_report.csv",
+            "CSV Files (*.csv)"
+        )
+
+        if not file_path:
+            return
+
+        if not file_path.lower().endswith(".csv"):
+            file_path += ".csv"
+
+        try:
+            source_path = self.metadata["File Location"]
+
+            if os.path.normcase(os.path.realpath(file_path)) == os.path.normcase(os.path.realpath(source_path)):
+                self.label_status.setText("Status: Cannot overwrite the analyzed file.")
+                return
+
+            if os.path.exists(file_path) and os.path.exists(source_path):
+                if os.path.samefile(file_path, source_path):
+                    self.label_status.setText("Status: Cannot overwrite the analyzed file.")
+                    return
+
+            export_csv(self.metadata, file_path)
+
+            self.label_status.setText("Status: CSV report exported successfully.")
+
+        except OSError:
+            self.label_status.setText("Status: Unable to export CSV report.")
